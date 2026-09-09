@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hod mincí - Zákon velkých čísel</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Vlastní styly -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Boční panel s ovládáním -->
+        <aside class="sidebar">
+            <h1 class="app-title">Simulace hodu mincí</h1>
+            <div class="divider"></div>
+            
+            <div class="stats-panel">
+                <div class="stat-item">
+                    <span class="stat-label">Celkem hodů:</span>
+                    <span class="stat-value" id="total-flips">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Panna (50%):</span>
+                    <span class="stat-value" id="total-heads">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Orel (50%):</span>
+                    <span class="stat-value" id="total-tails">0</span>
+                </div>
+                <div class="stat-item highlight">
+                    <span class="stat-label">Aktuální p-nost:</span>
+                    <span class="stat-value" id="current-prob">0.00 %</span>
+                </div>
+            </div>
+
+            <div class="controls-panel">
+                <p class="controls-label">Přidat hody:</p>
+                <div class="button-grid">
+                    <button class="btn btn-flip" data-flips="10">+ 10</button>
+                    <button class="btn btn-flip" data-flips="50">+ 50</button>
+                    <button class="btn btn-flip" data-flips="100">+ 100</button>
+                    <button class="btn btn-flip" data-flips="500">+ 500</button>
+                </div>
+                <button class="btn btn-reset" id="btn-reset">Reset</button>
+            </div>
+
+            <div class="coin-container">
+                <div class="coin" id="coin">
+                </div>
+            </div>
+        </aside>
+
+        <!-- Hlavní okno s grafem a tabulkou -->
+        <main class="main-content">
+            <div class="chart-container">
+                <canvas id="probChart"></canvas>
+            </div>
+            
+            <div class="table-container">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Dávka</th>
+                            <th>Počet hodů v dávce</th>
+                            <th>Panny</th>
+                            <th>Orlové</th>
+                            <th>Celková pravděpodobnost panen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-body">
+                        <!-- Zde se budou dynamicky přidávat řádky -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <!-- Chart.js pro graf -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Vlastní skripty -->
+    <script src="script.js"></script>
+</body>
+</html>
