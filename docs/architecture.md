@@ -12,15 +12,15 @@ Webová aplikace pro studenty gymnázia, která demonstruje zákon velkých čí
 ## Architektura UI
 Rozvržení do dvou základních sekcí:
 1. **Sidebar (boční panel)**:
-   - Celkové statistiky (Počet hodů, Panny, Orlové, % Panen).
+   - Celkové statistiky (Počet hodů, Líc, Rub, % Líce).
    - Ovládací tlačítka (10, 50, 100, 500 hodů, Reset).
 2. **Main content (hlavní panel)**:
    - Graf zobrazující vývoj pravděpodobnosti (osa Y: 0-100%, osa X: počet hodů). Spojnicový graf s vyznačenou horizontální čarou na 50 %.
    - Historie / Data – tabulka s agregovanými daty po dávkách.
 
 ## Správa stavu a animace
-- Stav aplikace je udržován ve variables uvnitř modulu v `script.js` (celkové panny, celkoví orli, historie pro graf).
-- Používají se reálné obrázky mince (`panna.png` a `orel.png`).
+- Stav aplikace je udržován ve variables uvnitř modulu v `script.js` (celkový počet líců, rubů, historie pro graf).
+- Používají se reálné obrázky mince (líc: `panna.png`, rub: `orel.png`).
 - Simulace využívá časovačů pro řízení rychlosti přidávání bodů do grafu. Aplikace je zcela tichá (bez zvukových efektů).
 
 ## Repozitář a hosting

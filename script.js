@@ -1,7 +1,7 @@
 // Globální stav
 let totalFlips = 0;
-let totalHeads = 0; // Panna
-let totalTails = 0; // Orel
+let totalHeads = 0; // Líc
+let totalTails = 0; // Rub
 let chartInstance = null;
 let batchCount = 0;
 let isFlipping = false;
@@ -28,7 +28,7 @@ function initChart() {
         data: {
             labels: chartLabels,
             datasets: [{
-                label: 'Pravděpodobnost padnutí panny (%)',
+                label: 'Pravděpodobnost padnutí líce (%)',
                 data: chartData,
                 borderColor: '#003366',
                 backgroundColor: 'rgba(0, 51, 102, 0.1)',
