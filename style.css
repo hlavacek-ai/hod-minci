@@ -30,11 +30,13 @@ body {
 /* Boční panel */
 .sidebar {
     width: 300px;
+    flex-shrink: 0;
     background-color: #f8f6f0;
     padding: 30px 20px;
     display: flex;
     flex-direction: column;
     border-right: 1px solid #e0dcd3;
+    overflow-y: auto;
 }
 
 .app-title {
@@ -64,8 +66,14 @@ body {
 .stat-item {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 8px;
     margin-bottom: 12px;
     font-size: 15px;
+}
+
+.stat-value {
+    white-space: nowrap;
 }
 
 .stat-item:last-child {
@@ -101,12 +109,14 @@ body {
 
 .btn {
     padding: 12px;
+    min-height: 44px;
     border: none;
     border-radius: 6px;
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
+    touch-action: manipulation;
     transition: all 0.2s ease;
 }
 
@@ -181,6 +191,7 @@ body {
 /* Hlavní obsah */
 .main-content {
     flex-grow: 1;
+    min-width: 0;
     padding: 30px;
     display: flex;
     flex-direction: column;
@@ -189,7 +200,9 @@ body {
 
 /* Graf */
 .chart-container {
-    height: 60%;
+    position: relative;
+    flex: 1 1 60%;
+    min-height: 0;
     width: 100%;
     background-color: #ffffff;
     border-radius: 8px;
@@ -200,13 +213,14 @@ body {
 
 /* Tabulka */
 .table-container {
-    height: 40%;
+    flex: 1 1 40%;
+    min-height: 0;
     width: 100%;
     background-color: #ffffff;
     border-radius: 8px;
     padding: 20px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-    overflow-y: auto;
+    overflow: auto;
 }
 
 .history-table {
@@ -230,4 +244,177 @@ body {
 
 .history-table tr:hover {
     background-color: #faf9f7;
+}
+
+/* Responzivní úpravy: tablet na šířku a nižší displeje */
+@media (max-width: 1100px), (max-height: 820px) {
+    .app-container {
+        width: 98%;
+        height: 96vh;
+    }
+
+    .sidebar {
+        width: 280px;
+        padding: 18px 16px;
+    }
+
+    .app-title {
+        font-size: 20px;
+        margin-bottom: 8px;
+    }
+
+    .divider {
+        margin-bottom: 16px;
+    }
+
+    .stats-panel {
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+
+    .stat-item {
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+
+    .stat-item.highlight {
+        margin-top: 10px;
+        padding-top: 10px;
+    }
+
+    .controls-panel {
+        margin-bottom: 16px;
+    }
+
+    .coin {
+        width: 110px;
+        height: 110px;
+    }
+
+    .main-content {
+        padding: 18px;
+    }
+
+    .chart-container {
+        padding: 14px;
+        margin-bottom: 14px;
+    }
+
+    .table-container {
+        padding: 14px;
+    }
+
+    .history-table th, .history-table td {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+}
+
+/* Responzivní úpravy: tablet na výšku */
+@media (max-width: 900px) {
+    body {
+        height: auto;
+        min-height: 100vh;
+        align-items: flex-start;
+        padding: 12px;
+    }
+
+    .app-container {
+        flex-direction: column;
+        width: 100%;
+        height: auto;
+        min-height: calc(100vh - 24px);
+        overflow: visible;
+    }
+
+    .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #e0dcd3;
+        padding: 18px 20px;
+        overflow-y: visible;
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 14px 18px;
+        align-items: center;
+    }
+
+    .app-title {
+        grid-column: 1 / -1;
+        margin-bottom: 0;
+    }
+
+    .divider {
+        grid-column: 1 / -1;
+        margin-top: -6px;
+        margin-bottom: 0;
+    }
+
+    .stats-panel {
+        grid-column: 1;
+        margin-bottom: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .controls-panel {
+        grid-column: 2;
+        margin-bottom: 0;
+    }
+
+    .coin-container {
+        grid-column: 3;
+        padding: 0 4px;
+    }
+
+    .coin {
+        width: 110px;
+        height: 110px;
+    }
+
+    .main-content {
+        padding: 18px 20px;
+        overflow: visible;
+    }
+
+    .chart-container {
+        flex: none;
+        height: 360px;
+        margin-bottom: 16px;
+    }
+
+    .table-container {
+        flex: none;
+        min-height: 180px;
+        max-height: 320px;
+    }
+}
+
+/* Responzivní úpravy: mobilní telefony */
+@media (max-width: 600px) {
+    .sidebar {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-panel,
+    .controls-panel,
+    .coin-container {
+        grid-column: 1;
+    }
+
+    .coin {
+        width: 96px;
+        height: 96px;
+    }
+
+    .chart-container {
+        height: 280px;
+    }
+
+    .history-table th, .history-table td {
+        padding: 8px 10px;
+        font-size: 13px;
+    }
 }

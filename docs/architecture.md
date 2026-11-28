@@ -5,7 +5,7 @@ Webová aplikace pro studenty gymnázia, která demonstruje zákon velkých čí
 
 ## Technologie
 - **Struktura**: Čisté HTML (`index.html`)
-- **Styly**: Čisté CSS (`style.css`), vlastní responzivní layout a prémiový design (bez použití CSS frameworků), fonty Inter.
+- **Styly**: Čisté CSS (`style.css`), responzivní layout (desktop, tablet na šířku i na výšku, mobil) s dotykovými tlačítky (`min-height: 44px`), fonty Inter.
 - **Logika**: Čistý JavaScript (`script.js`).
 - **Grafy**: Knihovna `Chart.js` verze 4, načítaná z CDN.
 
