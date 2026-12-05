@@ -1,10 +1,21 @@
+// Konstanty pro histogram po 20 hodech
+const SERIES_SIZE = 20;
+const HIST_LABELS = Array.from({ length: SERIES_SIZE + 1 }, (_, k) => String(k));
+
 // Globální stav
 let totalFlips = 0;
 let totalHeads = 0; // Líc
 let totalTails = 0; // Rub
 let chartInstance = null;
+let histChartInstance = null;
 let batchCount = 0;
 let isFlipping = false;
+
+// Stav dvacetihodových sérií pro histogram
+let currentBlockFlips = 0;
+let currentBlockHeads = 0;
+let completedSeriesCount = 0;
+let seriesBins = new Array(SERIES_SIZE + 1).fill(0);
 
 // DOM Elementy
 const elTotalFlips = document.getElementById('total-flips');
@@ -15,6 +26,11 @@ const elHistoryBody = document.getElementById('history-body');
 const elCoin = document.getElementById('coin');
 const btnReset = document.getElementById('btn-reset');
 const flipButtons = document.querySelectorAll('.btn-flip');
+const tabSim = document.getElementById('tab-sim');
+const tabHist = document.getElementById('tab-hist');
+const panelSim = document.getElementById('panel-sim');
+const panelHist = document.getElementById('panel-hist');
+const elToggleNormal = document.getElementById('toggle-normal');
 
 // Data pro graf
 let chartLabels = [];
@@ -77,6 +93,113 @@ function initChart() {
     });
 }
 
+// Výpočet hodnot normálního rozdělení pro absolutní četnost líců (μ = n·p = 10, σ = √(n·p·(1-p)) = √5)
+function computeNormalCurveData() {
+    const p = 0.5;
+    const mean = SERIES_SIZE * p;
+    const stdDev = Math.sqrt(SERIES_SIZE * p * (1 - p));
+
+    return Array.from({ length: SERIES_SIZE + 1 }, (_, k) => {
+        const exponent = -((k - mean) ** 2) / (2 * stdDev * stdDev);
+        return (1 / (stdDev * Math.sqrt(2 * Math.PI))) * Math.exp(exponent);
+    });
+}
+
+// Inicializace histogramu relativních četností
+function initHistChart() {
+    const ctx = document.getElementById('histChart').getContext('2d');
+    histChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: HIST_LABELS,
+            datasets: [{
+                label: 'Relativní četnost sérií',
+                data: new Array(SERIES_SIZE + 1).fill(0),
+                backgroundColor: 'rgba(0, 51, 102, 0.65)',
+                borderColor: '#003366',
+                borderWidth: 1.5,
+                borderRadius: 2,
+                barPercentage: 0.88,
+                categoryPercentage: 0.9,
+                order: 2
+            }, {
+                type: 'line',
+                label: 'Normální rozdělení',
+                data: computeNormalCurveData(),
+                borderColor: '#e28743',
+                backgroundColor: 'rgba(226, 135, 67, 0.12)',
+                borderWidth: 2.5,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                pointBackgroundColor: '#e28743',
+                tension: 0.4,
+                fill: false,
+                hidden: !elToggleNormal.checked,
+                order: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+                duration: 0
+            },
+            scales: {
+                x: {
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.06)'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Absolutní četnost líců ve 20 hodech'
+                    }
+                },
+                y: {
+                    min: 0,
+                    suggestedMax: 0.25,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.06)'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Relativní četnost'
+                    },
+                    ticks: {
+                        callback: (value) => Number(value).toFixed(2)
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    onClick: () => {},
+                    labels: {
+                        filter: (legendItem, chartData) => {
+                            if (histChartInstance) {
+                                return histChartInstance.isDatasetVisible(legendItem.datasetIndex);
+                            }
+                            return !chartData.datasets[legendItem.datasetIndex].hidden;
+                        }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        title: (items) => `Počet líců: ${items[0].label} z ${SERIES_SIZE}`,
+                        label: (context) => {
+                            if (context.datasetIndex === 0) {
+                                const count = seriesBins[context.dataIndex];
+                                const freq = Number(context.parsed.y).toFixed(3);
+                                return `Relativní četnost: ${freq} (${count}/${completedSeriesCount} sérií)`;
+                            }
+                            return `Normální rozdělení: ${Number(context.parsed.y).toFixed(3)}`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
 // Funkce pro simulaci házení
 async function flipCoins(count) {
     if (isFlipping) return;
@@ -106,6 +229,19 @@ async function flipCoins(count) {
             elCoin.style.backgroundImage = "url('orel.png')";
         }
         totalFlips++;
+        currentBlockFlips++;
+        if (isHeads) {
+            currentBlockHeads++;
+        }
+
+        if (currentBlockFlips === SERIES_SIZE) {
+            seriesBins[currentBlockHeads]++;
+            completedSeriesCount++;
+            currentBlockFlips = 0;
+            currentBlockHeads = 0;
+            updateHistogramChart();
+        }
+        updateTabAvailability();
         
         const currentProb = (totalHeads / totalFlips) * 100;
         
@@ -173,6 +309,52 @@ function setButtonsState(enabled) {
     btnReset.disabled = !enabled;
 }
 
+// Aktualizace histogramu
+function updateHistogramChart() {
+    if (!histChartInstance) return;
+    const relativeFreqs = completedSeriesCount > 0
+        ? seriesBins.map(count => count / completedSeriesCount)
+        : new Array(SERIES_SIZE + 1).fill(0);
+    histChartInstance.data.datasets[0].data = relativeFreqs;
+    histChartInstance.update();
+}
+
+// Aktualizace dostupnosti druhé záložky
+function updateTabAvailability() {
+    const canOpenHist = totalFlips >= SERIES_SIZE;
+    tabHist.disabled = !canOpenHist;
+    tabHist.title = canOpenHist ? '' : 'Dostupné po alespoň 20 hodech';
+
+    if (!canOpenHist && tabHist.classList.contains('active')) {
+        switchTab('sim');
+    }
+}
+
+// Přepnutí aktivní záložky
+function switchTab(target) {
+    if (target === 'hist' && tabHist.disabled) return;
+
+    const showHist = target === 'hist';
+
+    tabSim.classList.toggle('active', !showHist);
+    tabSim.setAttribute('aria-selected', String(!showHist));
+    panelSim.classList.toggle('active', !showHist);
+    panelSim.hidden = showHist;
+
+    tabHist.classList.toggle('active', showHist);
+    tabHist.setAttribute('aria-selected', String(showHist));
+    panelHist.classList.toggle('active', showHist);
+    panelHist.hidden = !showHist;
+
+    if (showHist && histChartInstance) {
+        histChartInstance.resize();
+        histChartInstance.update();
+    } else if (!showHist && chartInstance) {
+        chartInstance.resize();
+        chartInstance.update();
+    }
+}
+
 // Funkce Reset
 function resetApp() {
     if (isFlipping) return;
@@ -181,6 +363,10 @@ function resetApp() {
     totalHeads = 0;
     totalTails = 0;
     batchCount = 0;
+    currentBlockFlips = 0;
+    currentBlockHeads = 0;
+    completedSeriesCount = 0;
+    seriesBins.fill(0);
     
     chartLabels = [];
     chartData = [];
@@ -188,6 +374,13 @@ function resetApp() {
     chartInstance.data.datasets[0].data = chartData;
     chartInstance.data.datasets[1].data = [];
     chartInstance.update();
+
+    elToggleNormal.checked = false;
+    if (histChartInstance) {
+        histChartInstance.setDatasetVisibility(1, false);
+    }
+    updateHistogramChart();
+    updateTabAvailability();
     
     elHistoryBody.innerHTML = '';
     
@@ -203,8 +396,17 @@ flipButtons.forEach(btn => {
 });
 
 btnReset.addEventListener('click', resetApp);
+tabSim.addEventListener('click', () => switchTab('sim'));
+tabHist.addEventListener('click', () => switchTab('hist'));
+elToggleNormal.addEventListener('change', () => {
+    if (!histChartInstance) return;
+    histChartInstance.setDatasetVisibility(1, elToggleNormal.checked);
+    histChartInstance.update();
+});
 
 // Start aplikace
 document.addEventListener('DOMContentLoaded', () => {
     initChart();
+    initHistChart();
+    updateTabAvailability();
 });

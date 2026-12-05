@@ -54,28 +54,56 @@
             </div>
         </aside>
 
-        <!-- Hlavní okno s grafem a tabulkou -->
+        <!-- Hlavní okno se záložkami -->
         <main class="main-content">
-            <div class="chart-container">
-                <canvas id="probChart"></canvas>
-            </div>
-            
-            <div class="table-container">
-                <table class="history-table">
-                    <thead>
-                        <tr>
-                            <th>Dávka</th>
-                            <th>Počet hodů v dávce</th>
-                            <th>Líc</th>
-                            <th>Rub</th>
-                            <th>Celková pravděpodobnost líce</th>
-                        </tr>
-                    </thead>
-                    <tbody id="history-body">
-                        <!-- Zde se budou dynamicky přidávat řádky -->
-                    </tbody>
-                </table>
-            </div>
+            <nav class="tabs-bar" role="tablist" aria-label="Pohledy simulátoru">
+                <button type="button" class="tab-btn active" id="tab-sim" role="tab" aria-selected="true" aria-controls="panel-sim">
+                    Simulace hodu
+                </button>
+                <button type="button" class="tab-btn" id="tab-hist" role="tab" aria-selected="false" aria-controls="panel-hist" disabled title="Dostupné po alespoň 20 hodech">
+                    Histogram relativních četností
+                </button>
+            </nav>
+
+            <!-- Záložka 1: Graf a tabulka -->
+            <section class="tab-panel active" id="panel-sim" role="tabpanel" aria-labelledby="tab-sim">
+                <div class="chart-container">
+                    <canvas id="probChart"></canvas>
+                </div>
+                
+                <div class="table-container">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Dávka</th>
+                                <th>Počet hodů v dávce</th>
+                                <th>Líc</th>
+                                <th>Rub</th>
+                                <th>Celková pravděpodobnost líce</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                            <!-- Zde se budou dynamicky přidávat řádky -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Záložka 2: Histogram relativních četností -->
+            <section class="tab-panel" id="panel-hist" role="tabpanel" aria-labelledby="tab-hist" hidden>
+                <div class="histogram-card">
+                    <div class="histogram-header">
+                        <label class="checkbox-label" for="toggle-normal">
+                            <input type="checkbox" id="toggle-normal">
+                            <span>Zobrazit normální rozdělení</span>
+                        </label>
+                    </div>
+                    <h2 class="histogram-title">Histogram relativních četností (série po 20 hodech)</h2>
+                    <div class="histogram-chart-wrap">
+                        <canvas id="histChart"></canvas>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 
