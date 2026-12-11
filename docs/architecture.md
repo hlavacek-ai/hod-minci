@@ -26,7 +26,10 @@ Rozvržení do dvou základních sekcí:
 
 ## Správa stavu, animace a matematický model
 - Stav aplikace je udržován v globálních proměnných v `script.js` (celkový počet hodů, líců, rubů, historie pro graf, počty sérií).
-- Používají se reálné obrázky mince (líc: `panna.png`, rub: `orel.png`).
+- Používají se reálné obrázky mince (líc: `panna.png`, rub: `orel.png`), přednačítané při startu a přepínané CSS třídou `.is-tails` (bez opakovaného přepisování inline `backgroundImage` během animace).
+- Funkce `flipCoins()` je chráněna blokem `try ... finally` a bezpečnými helpery `safeUpdateChart()` / `safeResizeChart()`, takže se animace mince a tlačítka vždy spolehlivě obnoví.
+- Při přepnutí záložky a při událostech `resize` / `orientationchange` se velikost aktivního grafu přepočítává přes `requestAnimationFrame`.
+- V mobilním zobrazení (`<= 900px` / `max-height: 500px`, resp. portrét `<= 600px`) používá `.tab-panel` `flex: none; min-height: auto;` (prevence kolapsu výšky ve WebKitu), kontejnery grafů omezují šířku plátna (`min-width: 0; overflow: hidden; max-width: 100%`), horní panel na výšku je kompaktní (statistiky vedle mince, 4 tlačítka v řadě), záložky jsou v dvousloupcové mřížce bez posuvníků a tabulka se přizpůsobuje úzké obrazovce.
 - Každý hod je nezávislý pokus `Math.random() < 0.5` ($p = 0{,}5$). Simulace využívá časovačů pro řízení rychlosti přidávání bodů do grafu. Aplikace je zcela tichá (bez zvukových efektů).
 - **Dvacetihodové série pro histogram**:
   - Jednotlivé hody se průběžně sčítají v nepřekrývajícím se bloku (`currentBlockFlips`, `currentBlockHeads`). Po každém 20. hodu se dokončená série započítá do pole `seriesBins[0..20]`, navýší se `completedSeriesCount` a blokové čítače se vynulují. Neúplná rozpracovaná dvacítka se do histogramu nezapočítává, dokud nedosáhne 20 hodů.
@@ -50,3 +53,4 @@ Rozvržení do dvou základních sekcí:
 - [x] Testování a vyladění rychlosti
 - [x] Publikace na GitHub
 - [x] Druhá záložka s histogramem četností ve 20 hodech a křivkou normálního rozdělení
+- [x] Oprava mobilního zobrazení na výšku, ošetření otáčení obrazovky a robustnosti animace mince

@@ -20,6 +20,7 @@ body {
     display: flex;
     width: 95%;
     max-width: 1400px;
+    min-width: 0;
     height: 90vh;
     background-color: #ffffff;
     border-radius: 12px;
@@ -178,8 +179,13 @@ body {
     overflow: hidden;
 }
 
+.coin.is-tails {
+    background-image: url('orel.png');
+}
+
 .coin.flipping {
     animation: flip 0.2s linear infinite;
+    will-change: transform;
 }
 
 @keyframes flip {
@@ -202,12 +208,13 @@ body {
 /* Lišta záložek */
 .tabs-bar {
     display: flex;
-    align-items: flex-end;
+    align-items: stretch;
     gap: 28px;
     padding: 0 30px;
     background-color: #f8f6f0;
     border-bottom: 1px solid #e0dcd3;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 .tab-btn {
@@ -222,7 +229,6 @@ body {
     cursor: pointer;
     touch-action: manipulation;
     transition: color 0.2s ease, border-color 0.2s ease;
-    margin-bottom: -1px;
 }
 
 .tab-btn:hover:not(:disabled):not(.active) {
@@ -245,6 +251,8 @@ body {
 .tab-panel {
     flex: 1;
     min-height: 0;
+    min-width: 0;
+    width: 100%;
     padding: 24px 30px;
     display: flex;
     flex-direction: column;
@@ -259,7 +267,9 @@ body {
 .histogram-card {
     flex: 1;
     min-height: 0;
+    min-width: 0;
     width: 100%;
+    max-width: 100%;
     background-color: #ffffff;
     border: 1px solid #e5e1d8;
     border-radius: 12px;
@@ -267,6 +277,7 @@ body {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 
 .histogram-header {
@@ -308,7 +319,10 @@ body {
     position: relative;
     flex: 1;
     min-height: 0;
+    min-width: 0;
     width: 100%;
+    max-width: 100%;
+    overflow: hidden;
 }
 
 /* Graf */
@@ -316,12 +330,21 @@ body {
     position: relative;
     flex: 1 1 60%;
     min-height: 0;
+    min-width: 0;
     width: 100%;
+    max-width: 100%;
     background-color: #ffffff;
     border-radius: 8px;
     padding: 20px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
     margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.chart-container canvas,
+.histogram-chart-wrap canvas {
+    display: block;
+    max-width: 100% !important;
 }
 
 /* Tabulka */
@@ -436,11 +459,12 @@ body {
     }
 }
 
-/* Responzivní úpravy: tablet na výšku */
-@media (max-width: 900px) {
+/* Responzivní úpravy: tablet na výšku a telefony na šířku */
+@media (max-width: 900px), (max-height: 500px) {
     body {
         height: auto;
         min-height: 100vh;
+        min-height: 100dvh;
         align-items: flex-start;
         padding: 12px;
     }
@@ -448,9 +472,11 @@ body {
     .app-container {
         flex-direction: column;
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
         height: auto;
-        min-height: calc(100vh - 24px);
-        overflow: visible;
+        min-height: 0;
+        overflow: hidden;
     }
 
     .sidebar {
@@ -501,6 +527,9 @@ body {
     }
 
     .main-content {
+        flex: none;
+        width: 100%;
+        min-width: 0;
         padding: 0;
         overflow: visible;
     }
@@ -510,59 +539,132 @@ body {
     }
 
     .tab-panel {
+        flex: none;
+        min-height: auto;
+        width: 100%;
+        min-width: 0;
         padding: 18px 20px;
         overflow: visible;
     }
 
     .histogram-card {
         flex: none;
-        height: 420px;
+        width: 100%;
+        height: 400px;
+    }
+
+    .histogram-chart-wrap {
+        flex: 1 1 auto;
+        min-height: 220px;
     }
 
     .chart-container {
         flex: none;
-        height: 360px;
+        width: 100%;
+        height: 340px;
         margin-bottom: 16px;
     }
 
     .table-container {
         flex: none;
-        min-height: 180px;
+        width: 100%;
+        min-height: 160px;
         max-height: 320px;
+        -webkit-overflow-scrolling: touch;
     }
 }
 
-/* Responzivní úpravy: mobilní telefony */
+/* Responzivní úpravy: mobilní telefony na výšku */
 @media (max-width: 600px) {
-    .sidebar {
-        grid-template-columns: 1fr;
+    body {
+        padding: 8px;
     }
 
-    .stats-panel,
-    .controls-panel,
-    .coin-container {
+    .sidebar {
+        padding: 12px 14px;
+        grid-template-columns: 1fr auto;
+        gap: 10px 12px;
+        align-items: center;
+    }
+
+    .app-title {
+        font-size: 18px;
+        margin-bottom: 0;
+    }
+
+    .stats-panel {
         grid-column: 1;
+        grid-row: 3;
+        padding: 10px 12px;
+        height: auto;
+    }
+
+    .stat-item {
+        font-size: 13px;
+        margin-bottom: 5px;
+    }
+
+    .stat-item.highlight {
+        margin-top: 6px;
+        padding-top: 6px;
+    }
+
+    .coin-container {
+        grid-column: 2;
+        grid-row: 3;
+        padding: 0;
     }
 
     .coin {
-        width: 96px;
-        height: 96px;
+        width: 80px;
+        height: 80px;
+    }
+
+    .controls-panel {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        margin-bottom: 0;
+    }
+
+    .controls-label {
+        font-size: 14px;
+        margin-bottom: 6px;
+    }
+
+    .button-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .btn {
+        padding: 8px 4px;
+        min-height: 40px;
+        font-size: 13px;
     }
 
     .tabs-bar {
-        padding: 0 14px;
-        gap: 14px;
-        overflow-x: auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding: 0 10px;
+        gap: 6px;
+        overflow: visible;
     }
 
     .tab-btn {
-        font-size: 13px;
-        white-space: nowrap;
-        padding: 13px 2px 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        font-size: 12.5px;
+        line-height: 1.25;
+        white-space: normal;
+        text-align: center;
+        padding: 8px 6px;
     }
 
     .tab-panel {
-        padding: 14px;
+        padding: 12px;
     }
 
     .histogram-card {
@@ -571,7 +673,7 @@ body {
     }
 
     .histogram-title {
-        font-size: 14px;
+        font-size: 13.5px;
     }
 
     .checkbox-label {
@@ -579,11 +681,26 @@ body {
     }
 
     .chart-container {
-        height: 280px;
+        height: 260px;
+        padding: 10px;
+        margin-bottom: 12px;
+    }
+
+    .table-container {
+        padding: 10px;
     }
 
     .history-table th, .history-table td {
-        padding: 8px 10px;
-        font-size: 13px;
+        padding: 7px 5px;
+        font-size: 11.5px;
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: break-word;
+    }
+
+    .history-table th:nth-child(1),
+    .history-table th:nth-child(3),
+    .history-table th:nth-child(4) {
+        white-space: nowrap;
     }
 }

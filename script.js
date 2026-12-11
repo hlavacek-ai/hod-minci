@@ -10,6 +10,7 @@ let chartInstance = null;
 let histChartInstance = null;
 let batchCount = 0;
 let isFlipping = false;
+let resizeFrameId = null;
 
 // Stav dvacetihodových sérií pro histogram
 let currentBlockFlips = 0;
@@ -36,9 +37,46 @@ const elToggleNormal = document.getElementById('toggle-normal');
 let chartLabels = [];
 let chartData = [];
 
+// Bezpečná aktualizace a změna velikosti grafu
+function safeUpdateChart(instance) {
+    if (!instance) return;
+    try {
+        instance.update('none');
+    } catch (err) {
+        console.error('Chyba při aktualizaci grafu:', err);
+    }
+}
+
+function safeResizeChart(instance) {
+    if (!instance) return;
+    try {
+        instance.resize();
+        instance.update('none');
+    } catch (err) {
+        console.error('Chyba při změně velikosti grafu:', err);
+    }
+}
+
+function scheduleActiveChartResize() {
+    if (resizeFrameId !== null) {
+        cancelAnimationFrame(resizeFrameId);
+    }
+    resizeFrameId = requestAnimationFrame(() => {
+        resizeFrameId = null;
+        if (!panelHist.hidden) {
+            safeResizeChart(histChartInstance);
+        } else {
+            safeResizeChart(chartInstance);
+        }
+    });
+}
+
 // Inicializace Chart.js
 function initChart() {
-    const ctx = document.getElementById('probChart').getContext('2d');
+    if (typeof Chart === 'undefined') return;
+    const canvas = document.getElementById('probChart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
     chartInstance = new Chart(ctx, {
         type: 'line',
         data: {
@@ -107,7 +145,10 @@ function computeNormalCurveData() {
 
 // Inicializace histogramu relativních četností
 function initHistChart() {
-    const ctx = document.getElementById('histChart').getContext('2d');
+    if (typeof Chart === 'undefined') return;
+    const canvas = document.getElementById('histChart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
     histChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
@@ -205,71 +246,77 @@ async function flipCoins(count) {
     if (isFlipping) return;
     isFlipping = true;
     setButtonsState(false);
-    
+
     elCoin.classList.add('flipping');
-    
+
     let batchHeads = 0;
     let batchTails = 0;
+    let completedFlips = 0;
     batchCount++;
-    
+
     // Cílová doba trvání: max 15 sekund pro 500 hodů, tedy 30 ms na hod
     const targetDuration = count === 500 ? 15000 : count * 30;
     const intervalMs = Math.max(1, Math.floor(targetDuration / count));
-    
-    for (let i = 0; i < count; i++) {
-        // Simulace jednoho hodu
-        const isHeads = Math.random() < 0.5;
-        if (isHeads) {
-            totalHeads++;
-            batchHeads++;
-            elCoin.style.backgroundImage = "url('panna.png')";
-        } else {
-            totalTails++;
-            batchTails++;
-            elCoin.style.backgroundImage = "url('orel.png')";
-        }
-        totalFlips++;
-        currentBlockFlips++;
-        if (isHeads) {
-            currentBlockHeads++;
+
+    try {
+        for (let i = 0; i < count; i++) {
+            // Simulace jednoho hodu
+            const isHeads = Math.random() < 0.5;
+            if (isHeads) {
+                totalHeads++;
+                batchHeads++;
+            } else {
+                totalTails++;
+                batchTails++;
+            }
+            elCoin.classList.toggle('is-tails', !isHeads);
+
+            totalFlips++;
+            completedFlips++;
+            currentBlockFlips++;
+            if (isHeads) {
+                currentBlockHeads++;
+            }
+
+            if (currentBlockFlips === SERIES_SIZE) {
+                seriesBins[currentBlockHeads]++;
+                completedSeriesCount++;
+                currentBlockFlips = 0;
+                currentBlockHeads = 0;
+                updateHistogramChart();
+            }
+            updateTabAvailability();
+
+            const currentProb = (totalHeads / totalFlips) * 100;
+
+            // Záznam do dat pro graf
+            chartLabels.push(totalFlips);
+            chartData.push(currentProb);
+            if (chartInstance) {
+                chartInstance.data.datasets[1].data.push(50); // ideální čára
+            }
+
+            // Aktualizace UI
+            updateStats();
+
+            // Aktualizace grafu každých 5 hodů (pro plynulost) a na konci dávky
+            if (i % 5 === 0 || i === count - 1) {
+                safeUpdateChart(chartInstance);
+            }
+
+            // Pauza
+            await new Promise(r => setTimeout(r, intervalMs));
         }
 
-        if (currentBlockFlips === SERIES_SIZE) {
-            seriesBins[currentBlockHeads]++;
-            completedSeriesCount++;
-            currentBlockFlips = 0;
-            currentBlockHeads = 0;
-            updateHistogramChart();
+        // Zápis do tabulky po dokončení dávky
+        if (completedFlips > 0) {
+            addTableRecord(completedFlips, batchHeads, batchTails);
         }
-        updateTabAvailability();
-        
-        const currentProb = (totalHeads / totalFlips) * 100;
-        
-        // Záznam do dat pro graf
-        // Neukládáme každý jednotlivý hod, pokud je jich moc, ale ukážeme je všechny na X
-        chartLabels.push(totalFlips);
-        chartData.push(currentProb);
-        chartInstance.data.datasets[1].data.push(50); // ideální čára
-        
-        // Aktualizace UI
-        updateStats();
-        
-        // Aktualizace grafu např. každých 5 hodů (pro plynulost), nebo pokaždé u menších čísel
-        if (i % 5 === 0 || i === count - 1) {
-            chartInstance.update();
-        }
-        
-        // Pauza
-        await new Promise(r => setTimeout(r, intervalMs));
+    } finally {
+        elCoin.classList.remove('flipping');
+        isFlipping = false;
+        setButtonsState(true);
     }
-    
-    elCoin.classList.remove('flipping');
-    
-    // Zápis do tabulky po dokončení dávky
-    addTableRecord(count, batchHeads, batchTails);
-    
-    isFlipping = false;
-    setButtonsState(true);
 }
 
 // Aktualizace textových statistik
@@ -316,7 +363,7 @@ function updateHistogramChart() {
         ? seriesBins.map(count => count / completedSeriesCount)
         : new Array(SERIES_SIZE + 1).fill(0);
     histChartInstance.data.datasets[0].data = relativeFreqs;
-    histChartInstance.update();
+    safeUpdateChart(histChartInstance);
 }
 
 // Aktualizace dostupnosti druhé záložky
@@ -346,19 +393,13 @@ function switchTab(target) {
     panelHist.classList.toggle('active', showHist);
     panelHist.hidden = !showHist;
 
-    if (showHist && histChartInstance) {
-        histChartInstance.resize();
-        histChartInstance.update();
-    } else if (!showHist && chartInstance) {
-        chartInstance.resize();
-        chartInstance.update();
-    }
+    scheduleActiveChartResize();
 }
 
 // Funkce Reset
 function resetApp() {
     if (isFlipping) return;
-    
+
     totalFlips = 0;
     totalHeads = 0;
     totalTails = 0;
@@ -367,13 +408,16 @@ function resetApp() {
     currentBlockHeads = 0;
     completedSeriesCount = 0;
     seriesBins.fill(0);
-    
+    elCoin.classList.remove('is-tails');
+
     chartLabels = [];
     chartData = [];
-    chartInstance.data.labels = chartLabels;
-    chartInstance.data.datasets[0].data = chartData;
-    chartInstance.data.datasets[1].data = [];
-    chartInstance.update();
+    if (chartInstance) {
+        chartInstance.data.labels = chartLabels;
+        chartInstance.data.datasets[0].data = chartData;
+        chartInstance.data.datasets[1].data = [];
+        safeUpdateChart(chartInstance);
+    }
 
     elToggleNormal.checked = false;
     if (histChartInstance) {
@@ -381,16 +425,16 @@ function resetApp() {
     }
     updateHistogramChart();
     updateTabAvailability();
-    
+
     elHistoryBody.innerHTML = '';
-    
+
     updateStats();
 }
 
 // Event Listeners
 flipButtons.forEach(btn => {
     btn.addEventListener('click', () => {
-        const count = parseInt(btn.getAttribute('data-flips'));
+        const count = parseInt(btn.getAttribute('data-flips'), 10);
         flipCoins(count);
     });
 });
@@ -401,11 +445,22 @@ tabHist.addEventListener('click', () => switchTab('hist'));
 elToggleNormal.addEventListener('change', () => {
     if (!histChartInstance) return;
     histChartInstance.setDatasetVisibility(1, elToggleNormal.checked);
-    histChartInstance.update();
+    safeUpdateChart(histChartInstance);
+});
+
+window.addEventListener('resize', scheduleActiveChartResize);
+window.addEventListener('orientationchange', () => {
+    setTimeout(scheduleActiveChartResize, 120);
 });
 
 // Start aplikace
 document.addEventListener('DOMContentLoaded', () => {
+    // Přednačtení obrázků mince pro plynulé přepínání na mobilech
+    const preloadHeads = new Image();
+    preloadHeads.src = 'panna.png';
+    const preloadTails = new Image();
+    preloadTails.src = 'orel.png';
+
     initChart();
     initHistChart();
     updateTabAvailability();
